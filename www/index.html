@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MiDosis — Control de Medicamentos y Mediciones</title>
+<style>
+  :root {
+    --primary: #0b7a75;
+    --primary-hover: #085e5a;
+    --primary-light: #e0f2f1;
+    --bg: #f4f7f7;
+    --surface: #ffffff;
+    --surface-2: #edf2f2;
+    --text: #102a2a;
+    --text-muted: #4a6666;
+    --border: #d0dede;
+    --green: #1e7e34;
+    --green-bg: #e6f4ea;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --blue: #1d4ed8;
+    --blue-bg: #dbeafe;
+    --gray: #4b5563;
+    --gray-bg: #f3f4f6;
+    --shadow: 0 2px 8px rgba(11, 122, 117, 0.08);
+    --radius: 16px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: #14a39c;
+      --primary-hover: #10857f;
+      --primary-light: #0f3836;
+      --bg: #0c1717;
+      --surface: #142424;
+      --surface-2: #1c3131;
+      --text: #eaf4f4;
+      --text-muted: #9ab5b5;
+      --border: #284242;
+      --green: #4ade80;
+      --green-bg: #11361f;
+      --amber: #fbbf24;
+      --amber-bg: #3b2a08;
+      --red: #f87171;
+      --red-bg: #3f1414;
+      --blue: #60a5fa;
+      --blue-bg: #172a4a;
+      --gray: #9ca3af;
+      --gray-bg: #1f2937;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.45;
+    padding-top: var(--safe-top);
+    padding-bottom: calc(82px + var(--safe-bottom));
+  }
+
+  header.app-header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: var(--shadow);
+  }
+
+  header.app-header h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-sub { font-size: 0.78rem; opacity: 0.92; }
+
+  .banner-alert {
+    background: var(--amber-bg);
+    color: var(--amber);
+    border-bottom: 1px solid var(--amber);
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .banner-error {
+    background: var(--red-bg);
+    color: var(--red);
+    border-bottom: 1px solid var(--red);
+    padding: 10px 14px;
+    font-size: 0.9rem;
+  }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+
+  .disclaimer {
+    background: var(--surface-2);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .card.alert-card {
+    border: 2px solid var(--amber);
+  }
+
+  .card.expired-card {
+    border: 2px solid var(--red);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .row-nowrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Botones */
+  button, .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    background: var(--surface-2);
+    color: var(--text);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-take { background: var(--green); color: #fff; }
+  .btn-snooze { background: var(--amber); color: #fff; }
+  .btn-skip { background: var(--gray); color: #fff; }
+  .btn-send { background: var(--blue); color: #fff; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+  .btn-sm { padding: 6px 10px; font-size: 0.85rem; min-height: 36px; border-radius: 10px; }
+
+  /* Navegación de fecha Hoy */
+  .date-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .date-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-transform: capitalize;
+    text-align: center;
+    flex: 1;
+  }
+  .week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .day-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 2px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.82rem;
+    min-height: 58px;
+  }
+  .day-pill .dow { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
+  .day-pill .dom { font-size: 1.05rem; font-weight: 700; }
+  .day-pill.selected {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .day-pill.selected .dow { color: #e0f2f1; }
+  .day-pill.is-today:not(.selected) {
+    border: 2px solid var(--primary);
+  }
+
+  .counter-bar {
+    background: var(--primary-light);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .time-block-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 14px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .time-block-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-gray { background: var(--gray-bg); color: var(--gray); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); }
+
+  /* Formularios */
+  label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1rem;
+    min-height: 44px;
+  }
+  .field { margin-bottom: 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    min-height: 36px;
+  }
+  .chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 6px;
+  }
+  .color-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 0.82rem;
+    min-height: 40px;
+    justify-content: flex-start;
+  }
+  .color-option.active {
+    border: 2px solid var(--primary);
+    background: var(--primary-light);
+  }
+  .swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.25);
+    flex-shrink: 0;
+  }
+
+  .preview-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface-2);
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+
+  /* Menú inferior */
+  nav.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding-bottom: var(--safe-bottom);
+    z-index: 30;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+  nav.bottom-nav button {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 2px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    min-height: 62px;
+  }
+  nav.bottom-nav button .nav-icon { font-size: 1.35rem; line-height: 1; }
+  nav.bottom-nav button.active {
+    color: var(--primary);
+    background: var(--primary-light);
+  }
+
+  /* Diálogos propios */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+  @media (min-width: 640px) {
+    .modal-backdrop { align-items: center; }
+  }
+  .modal {
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+  }
+  .modal h2 {
+    margin: 0 0 12px;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-error {
+    background: var(--red-bg);
+    color: var(--red);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  /* Tablas de reportes */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th, td {
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  th { color: var(--text-muted); font-weight: 700; }
+
+  .svg-chart { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 10px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-muted);
+  }
+  .empty-state .big-icon { font-size: 2.5rem; margin-bottom: 8px; }
+
+  .med-svg-wrap { flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+
+  @media print {
+    header.app-header, nav.bottom-nav, .no-print, .banner-alert, .banner-error { display: none !important; }
+    body { padding: 0; background: #fff; color: #000; }
+    .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+    main { max-width: 100%; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <h1>💊 MiDosis</h1>
+    <div class="header-sub">Control personal de medicamentos y mediciones</div>
+  </div>
+  <button type="button" class="btn btn-sm no-print" id="btnNotifPerm" style="background:rgba(255,255,255,0.2);color:#fff;">
+    🔔 Avisos
+  </button>
+</header>
+
+<div id="storageBanner" class="banner-error" style="display:none;"></div>
+<div id="notifBanner" class="banner-alert" style="display:none;"></div>
+
+<main id="appMain">
+  <div class="disclaimer">
+    ⚠️ <strong>Aviso importante:</strong> Confirma siempre dosis y combinaciones con tu médico o farmacéutico. Esta app no diagnostica ni sustituye una alarma del teléfono.
+  </div>
+  <div id="viewContainer"></div>
+</main>
+
+<nav class="bottom-nav no-print" aria-label="Navegación principal">
+  <button type="button" data-tab="hoy" class="active"><span class="nav-icon">🏠</span>Hoy</button>
+  <button type="button" data-tab="meds"><span class="nav-icon">💊</span>Meds</button>
+  <button type="button" data-tab="inventario"><span class="nav-icon">📦</span>Inventario</button>
+  <button type="button" data-tab="medir"><span class="nav-icon">🩺</span>Medir</button>
+  <button type="button" data-tab="reportes"><span class="nav-icon">📊</span>Reportes</button>
+</nav>
+
+<div id="modalRoot"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'midosis_data_v1';
+
+  const COLORS = [
+    { id: 'blanco', name: 'Blanco', hex: '#f8fafc', stroke: '#64748b' },
+    { id: 'rojo_claro', name: 'Rojo claro', hex: '#ff6b6b', stroke: '#b91c1c' },
+    { id: 'rojo_intenso', name: 'Rojo intenso', hex: '#d62828', stroke: '#7f1d1d' },
+    { id: 'rojo_vino', name: 'Rojo vino', hex: '#7b1e2b', stroke: '#450a0a' },
+    { id: 'rosa_pastel', name: 'Rosa pastel', hex: '#ffd1dc', stroke: '#be185d' },
+    { id: 'rosa_medio', name: 'Rosa medio', hex: '#ff85a2', stroke: '#9d174d' },
+    { id: 'rosa_fucsia', name: 'Rosa fucsia', hex: '#e0218a', stroke: '#831843' },
+    { id: 'amarillo', name: 'Amarillo', hex: '#facc15', stroke: '#854d0e' },
+    { id: 'naranja', name: 'Naranja', hex: '#f97316', stroke: '#9a3412' },
+    { id: 'azul', name: 'Azul', hex: '#3b82f6', stroke: '#1e3a8a' },
+    { id: 'verde', name: 'Verde', hex: '#22c55e', stroke: '#14532d' },
+    { id: 'cafe', name: 'Café', hex: '#8b5a2b', stroke: '#451a03' },
+    { id: 'bicolor', name: 'Bicolor (rojo/blanco)', hex: '#d62828', stroke: '#7f1d1d', bicolor: true }
+  ];
+
+  const MED_TYPES = [
+    { id: 'tableta', label: 'Tableta', icon: '⚪' },
+    { id: 'capsula', label: 'Cápsula', icon: '💊' },
+    { id: 'gotas', label: 'Gotas', icon: '💧' },
+    { id: 'jarabe', label: 'Jarabe', icon: '🥄' },
+    { id: 'inyeccion', label: 'Inyección', icon: '💉' },
+    { id: 'parche', label: 'Parche', icon: '🩹' }
+  ];
+
+  const UNITS = ['tableta(s)', 'cápsula(s)', 'gotas', 'mL', 'UI', 'mg', 'parche(s)'];
+  const PRESENTATIONS = ['caja', 'frasco', 'blíster', 'ampolleta', 'pluma', 'sobre'];
+  const DAYS_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const SKIP_REASONS = [
+    'Lo olvidé',
+    'No tenía el medicamento',
+    'Efecto secundario',
+    'Indicación médica',
+    'Otro motivo'
+  ];
+
+  const MEASURE_TYPES = {
+    presion: { id: 'presion', label: 'Presión arterial', icon: '🩺', units: ['mmHg'], defaultUnit: 'mmHg' },
+    pulso: { id: 'pulso', label: 'Pulso', icon: '💓', units: ['lpm'], defaultUnit: 'lpm' },
+    oxigenacion: { id: 'oxigenacion', label: 'Oxigenación', icon: '🫁', units: ['% SpO₂'], defaultUnit: '% SpO₂' },
+    glucosa: { id: 'glucosa', label: 'Glucosa', icon: '🩸', units: ['mg/dL', 'mmol/L'], defaultUnit: 'mg/dL' }
+  };
+
+  let state = loadState();
+  let currentTab = 'hoy';
+  let selectedDate = toYMD(new Date());
+  let notifiedKeys = new Set();
+
+  function defaultState() {
+    return {
+      meds: [],
+      logs: [], // { id, medId, date, scheduledTime, status:'taken'|'skipped', actualTime, qty, reason, reasonDetail, createdAt }
+      snoozes: {}, // key "medId|date|time" -> ISO timestamp or "HH:MM"
+      measureSchedules: [], // { id, type, unit, time }
+      measurements: [] // { id, type, unit, date, time, value, systolic, diastolic, context, scheduleId }
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return Object.assign(defaultState(), parsed);
+    } catch (e) {
+      showStorageError('No se pudo leer el almacenamiento local. Los cambios podrían no guardarse.');
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const b = document.getElementById('storageBanner');
+      if (b) b.style.display = 'none';
+    } catch (e) {
+      showStorageError('Error al guardar en localStorage (almacenamiento lleno o bloqueado).');
+    }
+  }
+
+  function showStorageError(msg) {
+    const b = document.getElementById('storageBanner');
+    if (b) {
+      b.textContent = '⚠️ ' + msg;
+      b.style.display = 'block';
+    }
+  }
+
+  // Utilidades de seguridad y formato
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function uid() {
+    return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function toYMD(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseYMD(str) {
+    const [y, m, d] = (str || toYMD(new Date())).split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function addDays(ymd, delta) {
+    const d = parseYMD(ymd);
+    d.setDate(d.getDate() + delta);
+    return toYMD(d);
+  }
+
+  function diffDays(startYMD, endYMD) {
+    const a = parseYMD(startYMD);
+    const b = parseYMD(endYMD);
+    return Math.round((b - a) / 86400000);
+  }
+
+  function formatLongDate(ymd) {
+    return parseYMD(ymd).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function formatShortDate(ymd) {
+    if (!ymd) return '';
+    const [, m, d] = ymd.split('-');
+    return `${d}/${m}`;
+  }
+
+  function formatDMY(ymd) {
+    if (!ymd) return '—';
+    const [y, m, d] = ymd.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function nowHM() {
+    const n = new Date();
+    return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function formatQty(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return '0';
+    const whole = Math.floor(n + 1e-9);
+    const frac = n - whole;
+    const map = [
+      [0.25, '¼'],
+      [1/3, '⅓'],
+      [0.5, '½'],
+      [2/3, '⅔'],
+      [0.75, '¾']
+    ];
+    for (const [val, sym] of map) {
+      if (Math.abs(frac - val) < 0.02) {
+        return whole > 0 ? `${whole} ${sym}` : sym;
+      }
+    }
+    const s = Number(n.toFixed(2)).toString();
+    return s.startsWith('.') ? '0' + s : s;
+  }
+
+  function formatDecimalZero(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return '0';
+    const s = n.toString();
+    return s.startsWith('.') ? '0' + s : s;
+  }
+
+  // Cálculo de último día según temporalidad (ej. 2 meses desde 11 dic = 10 feb)
+  function calcEndDate(startYMD, durType, durValue) {
+    if (durType === 'permanente' || !durValue || Number(durValue) <= 0) return null;
+    const n = Number(durValue);
+    const d = parseYMD(startYMD);
+    if (durType === 'dias') {
+      d.setDate(d.getDate() + n - 1);
+      return toYMD(d);
+    }
+    if (durType === 'semanas') {
+      d.setDate(d.getDate() + n * 7 - 1);
+      return toYMD(d);
+    }
+    if (durType === 'meses') {
+      const targetMonth = d.getMonth() + n;
+      const targetYear = d.getFullYear() + Math.floor(targetMonth / 12);
+      const normMonth = ((targetMonth % 12) + 12) % 12;
+      const origDay = d.getDate();
+      const maxDay = new Date(targetYear, normMonth + 1, 0).getDate();
+      const endD = new Date(targetYear, normMonth, Math.min(origDay, maxDay));
+      endD.setDate(endD.getDate() - 1);
+      return toYMD(endD);
+    }
+    return null;
+  }
+
+  // Dibujo SVG vectorial del medicamento
+  function getMedSVG(med, size = 44) {
+    const colorObj = COLORS.find(c => c.id === med.color) || COLORS[0];
+    const fill = colorObj.hex;
+    const stroke = colorObj.stroke;
+    const isBi = !!colorObj.bicolor;
+    const alt = `${MED_TYPES.find(t => t.id === med.type)?.label || 'Medicamento'} color ${colorObj.name}`;
+    const gid = 'g_' + Math.random().toString(36).slice(2, 7);
+
+    let inner = '';
+    if (med.type === 'tableta') {
+      if (med.shape === 'ovalada') {
+        inner = isBi
+          ? `<defs><clipPath id="${gid}"><ellipse cx="24" cy="24" rx="18" ry="11"/></clipPath></defs>
+             <g clip-path="url(#${gid})"><rect x="0" y="0" width="24" height="48" fill="${fill}"/><rect x="24" y="0" width="24" height="48" fill="#f8fafc"/></g>
+             <ellipse cx="24" cy="24" rx="18" ry="11" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+             <line x1="24" y1="13" x2="24" y2="35" stroke="${stroke}" stroke-width="1.8"/>`
+          : `<ellipse cx="24" cy="24" rx="18" ry="11" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+             <line x1="24" y1="13" x2="24" y2="35" stroke="${stroke}" stroke-width="1.8"/>`;
+      } else if (med.shape === 'alargada') {
+        inner = isBi
+          ? `<defs><clipPath id="${gid}"><rect x="5" y="15" width="38" height="18" rx="9"/></clipPath></defs>
+             <g clip-path="url(#${gid})"><rect x="0" y="0" width="24" height="48" fill="${fill}"/><rect x="24" y="0" width="24" height="48" fill="#f8fafc"/></g>
+             <rect x="5" y="15" width="38" height="18" rx="9" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+             <line x1="24" y1="15" x2="24" y2="33" stroke="${stroke}" stroke-width="1.8"/>`
+          : `<rect x="5" y="15" width="38" height="18" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+             <line x1="24" y1="15" x2="24" y2="33" stroke="${stroke}" stroke-width="1.8"/>`;
+      } else {
+        // redonda con ranura
+        inner = isBi
+          ? `<defs><clipPath id="${gid}"><circle cx="24" cy="24" r="16"/></clipPath></defs>
+             <g clip-path="url(#${gid})"><rect x="0" y="0" width="24" height="48" fill="${fill}"/><rect x="24" y="0" width="24" height="48" fill="#f8fafc"/></g>
+             <circle cx="24" cy="24" r="16" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+             <line x1="24" y1="8" x2="24" y2="40" stroke="${stroke}" stroke-width="2"/>`
+          : `<circle cx="24" cy="24" r="16" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+             <line x1="11" y1="24" x2="37" y2="24" stroke="${stroke}" stroke-width="2"/>`;
+      }
+    } else if (med.type === 'capsula') {
+      inner = `<defs><clipPath id="${gid}"><rect x="5" y="14" width="38" height="20" rx="10"/></clipPath></defs>
+        <g clip-path="url(#${gid})" transform="rotate(-25 24 24)">
+          <rect x="0" y="0" width="24" height="48" fill="${fill}"/>
+          <rect x="24" y="0" width="24" height="48" fill="${isBi ? '#f8fafc' : fill}" opacity="${isBi ? '1' : '0.65'}"/>
+        </g>
+        <rect x="5" y="14" width="38" height="20" rx="10" fill="none" stroke="${stroke}" stroke-width="2.5" transform="rotate(-25 24 24)"/>
+        <line x1="24" y1="14" x2="24" y2="34" stroke="${stroke}" stroke-width="1.8" transform="rotate(-25 24 24)"/>`;
+    } else if (med.type === 'gotas') {
+      inner = `<path d="M24 6 C18 16 12 23 12 30 A12 12 0 0 0 36 30 C36 23 30 16 24 6 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+        <circle cx="20" cy="30" r="2.5" fill="#fff" opacity="0.7"/>`;
+    } else if (med.type === 'jarabe') {
+      inner = `<rect x="17" y="6" width="14" height="6" rx="2" fill="${stroke}"/>
+        <rect x="12" y="12" width="24" height="30" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+        <rect x="15" y="21" width="18" height="12" rx="2" fill="#ffffff" opacity="0.85"/>
+        <line x1="24" y1="23" x2="24" y2="31" stroke="${stroke}" stroke-width="2"/>
+        <line x1="20" y1="27" x2="28" y2="27" stroke="${stroke}" stroke-width="2"/>`;
+    } else if (med.type === 'inyeccion') {
+      inner = `<g transform="rotate(-35 24 24)">
+        <rect x="10" y="19" width="22" height="10" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+        <rect x="4" y="22" width="6" height="4" fill="${stroke}"/>
+        <line x1="3" y1="18" x2="3" y2="30" stroke="${stroke}" stroke-width="2.5"/>
+        <line x1="32" y1="24" x2="45" y2="24" stroke="${stroke}" stroke-width="2.2"/>
+        <line x1="16" y1="19" x2="16" y2="24" stroke="${stroke}" stroke-width="1.5"/>
+        <line x1="22" y1="19" x2="22" y2="24" stroke="${stroke}" stroke-width="1.5"/>
+      </g>`;
+    } else if (med.type === 'parche') {
+      inner = `<rect x="8" y="8" width="32" height="32" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+        <rect x="16" y="16" width="16" height="16" rx="4" fill="#fff" opacity="0.7" stroke="${stroke}" stroke-width="1.5"/>`;
+    }
+
+    return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="${esc(alt)}"><title>${esc(alt)}</title>${inner}</svg>`;
+  }
+
+  // Pronóstico de inventario
+  function getForecast(med) {
+    const stock = Number(med.stock || 0);
+    const dose = Number(med.qty || 0);
+    const times = Array.isArray(med.times) ? med.times : [];
+    const days = Array.isArray(med.days) ? med.days : [];
+    const endDate = calcEndDate(med.startDate, med.durationType, med.durationValue);
+
+    if (dose <= 0 || times.length === 0 || days.length === 0) {
+      return { text: 'Solo inventario (sin horario)', level: 'gray', dosesLeft: dose > 0 ? Math.floor(stock / dose) : null, endDate };
+    }
+
+    const dosesLeft = Math.floor((stock + 1e-9) / dose);
+    const today = toYMD(new Date());
+    let simDate = med.startDate > today ? med.startDate : today;
+
+    // Simulación día por día (máximo 730 días)
+    let needed = 0;
+    let runOutDate = null;
+    let tempStock = stock;
+
+    const maxSim = endDate ? Math.max(0, diffDays(simDate, endDate) + 1) : 730;
+    for (let i = 0; i < maxSim; i++) {
+      const ymd = addDays(simDate, i);
+      const dow = parseYMD(ymd).getDay();
+      if (!days.includes(dow)) continue;
+      for (const t of times) {
+        const alreadyLogged = state.logs.some(l => l.medId === med.id && l.date === ymd && l.scheduledTime === t);
+        if (alreadyLogged) continue;
+        needed += dose;
+        if (runOutDate === null) {
+          if (tempStock + 1e-9 >= dose) {
+            tempStock -= dose;
+          } else {
+            runOutDate = ymd;
+          }
+        }
+      }
+    }
+
+    if (endDate) {
+      if (stock + 1e-9 >= needed) {
+        const leftover = Number((stock - needed).toFixed(2));
+        return {
+          text: `✅ Alcanza; sobrarán ${formatQty(leftover)} ${med.unit}`,
+          level: dosesLeft <= 2 ? 'amber' : 'green',
+          dosesLeft,
+          endDate
+        };
+      } else {
+        const missing = Number((needed - stock).toFixed(2));
+        return {
+          text: `⚠️ No alcanza: faltan ${formatQty(missing)} ${med.unit}; se acaba el ${formatShortDate(runOutDate || today)}`,
+          level: 'amber',
+          dosesLeft,
+          endDate
+        };
+      }
+    } else {
+      return {
+        text: runOutDate ? `Alcanza hasta antes del ${formatShortDate(runOutDate)}` : 'Alcanza por más de 2 años',
+        level: dosesLeft <= 2 ? 'amber' : 'green',
+        dosesLeft,
+        endDate: null
+      };
+    }
+  }
+
+  function isMedScheduledOn(med, ymd) {
+    if (!med.times || med.times.length === 0) return false;
+    if (ymd < med.startDate) return false;
+    const endDate = calcEndDate(med.startDate, med.durationType, med.durationValue);
+    if (endDate && ymd > endDate) return false;
+    const dow = parseYMD(ymd).getDay();
+    return (med.days || []).includes(dow);
+  }
+
+  function getLog(medId, ymd, time) {
+    return state.logs.find(l => l.medId === medId && l.date === ymd && l.scheduledTime === time);
+  }
+
+  // Navegación
+  document.querySelectorAll('nav.bottom-nav button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTab = btn.dataset.tab;
+      document.querySelectorAll('nav.bottom-nav button').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+  });
+
+  document.getElementById('btnNotifPerm').addEventListener('click', () => {
+    if (!('Notification' in window)) {
+      showInfoDialog('Avisos', 'Tu navegador no soporta la API de notificaciones. Aun así verás el banner dentro de la app mientras esté abierta.');
+      return;
+    }
+    Notification.requestPermission().then(perm => {
+      showInfoDialog('Estado de avisos', perm === 'granted'
+        ? 'Notificaciones activadas. Recuerda que en formato web solo funcionan con la app abierta.'
+        : 'No se concedió permiso. Se mostrarán avisos visuales dentro de la app.');
+    });
+  });
+
+  function render() {
+    const c = document.getElementById('viewContainer');
+    if (currentTab === 'hoy') renderHoy(c);
+    else if (currentTab === 'meds') renderMeds(c);
+    else if (currentTab === 'inventario') renderInventario(c);
+    else if (currentTab === 'medir') renderMedir(c);
+    else if (currentTab === 'reportes') renderReportes(c);
+  }
+
+  // ===================== SECCIÓN 1: HOY =====================
+  function renderHoy(container) {
+    const today = toYMD(new Date());
+    const isFuture = selectedDate > today;
+    const isToday = selectedDate === today;
+
+    let stripHtml = '';
+    for (let i = -3; i <= 3; i++) {
+      const d = addDays(selectedDate, i);
+      const dt = parseYMD(d);
+      stripHtml += `<button type="button" class="day-pill ${d === selectedDate ? 'selected' : ''} ${d === today ? 'is-today' : ''}" data-pick-date="${d}">
+        <span class="dow">${DAYS_SHORT[dt.getDay()]}</span>
+        <span class="dom">${dt.getDate()}</span>
+      </button>`;
+    }
+
+    // Recopilar eventos por hora
+    const blocks = {};
+    let totalMeds = 0;
+    let takenMeds = 0;
+
+    state.meds.forEach(med => {
+      if (!isMedScheduledOn(med, selectedDate)) return;
+      med.times.forEach(time => {
+        totalMeds++;
+        const log = getLog(med.id, selectedDate, time);
+        if (log && log.status === 'taken') takenMeds++;
+        if (!blocks[time]) blocks[time] = { meds: [], measures: [] };
+        blocks[time].meds.push({ med, log });
+      });
+    });
+
+    state.measureSchedules.forEach(ms => {
+      if (!blocks[ms.time]) blocks[ms.time] = { meds: [], measures: [] };
+      const done = state.measurements.some(m => m.date === selectedDate && m.type === ms.type && m.scheduleId === ms.id);
+      blocks[ms.time].measures.push({ ms, done });
+    });
+
+    const sortedTimes = Object.keys(blocks).sort();
+    let blocksHtml = '';
+
+    if (sortedTimes.length === 0) {
+      blocksHtml = `<div class="card empty-state">
+        <div class="big-icon">📅</div>
+        <div><strong>No hay eventos programados para este día.</strong></div>
+        <p style="font-size:0.9rem;">Puedes agregar medicamentos o cargar la receta de ejemplo en la pestaña <strong>Meds</strong>.</p>
+      </div>`;
+    } else {
+      sortedTimes.forEach(time => {
+        const blk = blocks[time];
+        const pendingMeds = blk.meds.filter(x => !x.log);
+        const showAllBtn = !isFuture && pendingMeds.length >= 2;
+        blocksHtml += `<div class="time-block-header">
+          <span class="time-block-title">🕒 ${esc(time)}</span>
+          ${showAllBtn ? `<button type="button" class="btn-take btn-sm" data-take-all="${esc(time)}">✅ Todos</button>` : ''}
+        </div>`;
+
+        blk.meds.forEach(({ med, log }) => {
+          const snoozeKey = `${med.id}|${selectedDate}|${time}`;
+          const snoozedUntil = state.snoozes[snoozeKey];
+          let statusHtml = '';
+          if (log?.status === 'taken') {
+            statusHtml = `<span class="badge badge-green">✅ Tomada a las ${esc(log.actualTime)}</span>`;
+          } else if (log?.status === 'skipped') {
+            statusHtml = `<span class="badge badge-gray">✖ Omitida: ${esc(log.reason || 'Sin motivo')}${log.reasonDetail ? ' (' + esc(log.reasonDetail) + ')' : ''}</span>`;
+          } else if (snoozedUntil && isToday) {
+            statusHtml = `<span class="badge badge-amber">⏳ Pospuesta (${esc(snoozedUntil)})</span>`;
+          } else {
+            statusHtml = `<span class="badge badge-amber">⏳ Pendiente</span>`;
+          }
+
+          const alertDose = med.confirmDose ? `<div class="badge badge-red" style="margin-top:4px;">⚠️ CONFIRMAR DOSIS</div>` : '';
+
+          let actionsHtml = '';
+          if (!isFuture) {
+            if (log) {
+              actionsHtml = `<button type="button" class="btn-outline btn-sm" data-correct-log="${esc(log.id)}">↩️ Corregir</button>`;
+            } else {
+              actionsHtml = `<button type="button" class="btn-take btn-sm" data-take-one="${esc(med.id)}" data-time="${esc(time)}">✅ Tomar</button>`;
+            }
+          } else {
+            actionsHtml = `<span class="badge badge-blue">Solo consulta</span>`;
+          }
+
+          blocksHtml += `<div class="card">
+            <div class="row-nowrap" style="align-items:flex-start;">
+              <div class="med-svg-wrap">${getMedSVG(med, 46)}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:800;font-size:1.05rem;">${esc(med.name)}</div>
+                <div style="color:var(--text-muted);font-size:0.9rem;">${esc(med.concentration || '')} · ${formatQty(med.qty)} ${esc(med.unit)}</div>
+                <div style="margin-top:6px;">${statusHtml}</div>
+                ${alertDose}
+              </div>
+              <div class="stack" style="align-items:flex-end;">${actionsHtml}</div>
+            </div>
+          </div>`;
+        });
+
+        blk.measures.forEach(({ ms, done }) => {
+          const mt = MEASURE_TYPES[ms.type];
+          blocksHtml += `<div class="card">
+            <div class="row">
+              <div class="row-nowrap">
+                <span style="font-size:1.7rem;">${mt.icon}</span>
+                <div>
+                  <div style="font-weight:800;">${esc(mt.label)}</div>
+                  <div style="font-size:0.85rem;color:var(--text-muted);">Medición programada (${esc(ms.unit)})</div>
+                  ${done ? `<span class="badge badge-green">✅ Registrada</span>` : `<span class="badge badge-blue">⏳ Pendiente</span>`}
+                </div>
+              </div>
+              ${!isFuture && !done ? `<button type="button" class="btn-primary btn-sm" data-quick-measure="${esc(ms.type)}" data-unit="${esc(ms.unit)}" data-sched="${esc(ms.id)}">➕ Medir</button>` : ''}
+            </div>
+          </div>`;
+        });
+      });
+    }
+
+    container.innerHTML = `
+      <div class="date-header">
+        <button type="button" class="btn-outline btn-sm" id="btnPrevWeek" aria-label="Semana anterior">‹</button>
+        <div class="date-title">${esc(formatLongDate(selectedDate))}</div>
+        <button type="button" class="btn-outline btn-sm" id="btnNextWeek" aria-label="Semana siguiente">›</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="date" id="datePicker" value="${esc(selectedDate)}" style="flex:1;min-height:40px;">
+        ${!isToday ? `<button type="button" class="btn-primary btn-sm" id="btnGoToday">Hoy</button>` : ''}
+      </div>
+      <div class="week-strip">${stripHtml}</div>
+      <div class="counter-bar">
+        <span>✅ ${takenMeds} de ${totalMeds} tomas realizadas</span>
+        <span style="font-size:0.85rem;color:var(--text-muted);">${isFuture ? 'Futuro' : isToday ? 'Hoy' : 'Pasado'}</span>
+      </div>
+      ${blocksHtml}
+    `;
+
+    container.querySelectorAll('[data-pick-date]').forEach(b => b.addEventListener('click', () => {
+      selectedDate = b.dataset.pickDate;
+      render();
+    }));
+    document.getElementById('btnPrevWeek').addEventListener('click', () => { selectedDate = addDays(selectedDate, -7); render(); });
+    document.getElementById('btnNextWeek').addEventListener('click', () => { selectedDate = addDays(selectedDate, 7); render(); });
+    document.getElementById('datePicker').addEventListener('change', (e) => { if (e.target.value) { selectedDate = e.target.value; render(); } });
+    document.getElementById('btnGoToday')?.addEventListener('click', () => { selectedDate = today; render(); });
+
+    container.querySelectorAll('[data-take-one]').forEach(b => b.addEventListener('click', () => {
+      openTakeDialog([b.dataset.takeOne], b.dataset.time);
+    }));
+    container.querySelectorAll('[data-take-all]').forEach(b => b.addEventListener('click', () => {
+      const time = b.dataset.takeAll;
+      const ids = state.meds
+        .filter(m => isMedScheduledOn(m, selectedDate) && m.times.includes(time) && !getLog(m.id, selectedDate, time))
+        .map(m => m.id);
+      if (ids.length) openTakeDialog(ids, time);
+    }));
+    container.querySelectorAll('[data-correct-log]').forEach(b => b.addEventListener('click', () => {
+      confirmCorrectLog(b.dataset.correctLog);
+    }));
+    container.querySelectorAll('[data-quick-measure]').forEach(b => b.addEventListener('click', () => {
+      openMeasureDialog(b.dataset.quickMeasure, b.dataset.unit, b.dataset.sched);
+    }));
+  }
+
+  function openTakeDialog(medIds, scheduledTime) {
+    const isToday = selectedDate === toYMD(new Date());
+    const isBatch = medIds.length > 1;
+    const meds = medIds.map(id => state.meds.find(m => m.id === id)).filter(Boolean);
+    if (!meds.length) return;
+
+    const listHtml = isBatch ? `<div class="field"><label>Selecciona los medicamentos:</label>${meds.map(m => `
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600;padding:6px 0;">
+        <input type="checkbox" class="batch-chk" value="${esc(m.id)}" checked style="width:20px;height:20px;">
+        ${getMedSVG(m, 28)} ${esc(m.name)} (${formatQty(m.qty)} ${esc(m.unit)})
+      </label>`).join('')}</div>` : `<div class="row-nowrap" style="margin-bottom:12px;">
+        ${getMedSVG(meds[0], 46)}
+        <div><strong>${esc(meds[0].name)}</strong><div style="font-size:0.9rem;color:var(--text-muted);">${formatQty(meds[0].qty)} ${esc(meds[0].unit)} · Programado ${esc(scheduledTime)}</div>
+        ${meds[0].confirmDoseNote ? `<div class="badge badge-red" style="margin-top:4px;">⚠️ ${esc(meds[0].confirmDoseNote)}</div>` : ''}
+        </div></div>`;
+
+    const html = `
+      <h2>¿Cuándo lo tomaste?</h2>
+      <div id="takeErr" class="modal-error" style="display:none;"></div>
+      ${listHtml}
+      <div class="stack">
+        <button type="button" class="btn-take" id="actScheduled">🕗 A la hora programada (${esc(scheduledTime)})</button>
+        ${isToday ? `<button type="button" class="btn-take" id="actNow">⏱️ En este momento (${esc(nowHM())})</button>` : ''}
+        <div class="card" style="margin:0;padding:10px;">
+          <label for="otherTimeInput">🕒 Otra hora</label>
+          <div class="row-nowrap">
+            <input type="time" id="otherTimeInput" value="${esc(scheduledTime)}">
+            <button type="button" class="btn-take" id="actOther">Guardar</button>
+          </div>
+        </div>
+        ${isToday ? `<button type="button" class="btn-snooze" id="actSnooze">⏳ Posponer 15 minutos</button>` : ''}
+        <button type="button" class="btn-skip" id="actShowSkip">✖ Voy a omitirlo</button>
+      </div>
+      <div id="skipBox" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+        <div class="field">
+          <label for="skipReason">Motivo de omisión</label>
+          <select id="skipReason">${SKIP_REASONS.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="skipDetail">Detalle opcional</label>
+          <input type="text" id="skipDetail" placeholder="Notas adicionales...">
+        </div>
+        <button type="button" class="btn-skip" id="actConfirmSkip" style="width:100%;">✖ Confirmar omisión</button>
+      </div>
+      <div style="margin-top:12px;text-align:right;">
+        <button type="button" class="btn-outline" id="btnCloseModal">Cancelar</button>
+      </div>
+    `;
+
+    openModal(html);
+
+    const getSelectedMeds = () => {
+      if (!isBatch) return meds;
+      const checked = Array.from(document.querySelectorAll('.batch-chk:checked')).map(c => c.value);
+      return meds.filter(m => checked.includes(m.id));
+    };
+
+    const showErr = (msg) => {
+      const e = document.getElementById('takeErr');
+      e.textContent = '⚠️ ' + msg;
+      e.style.display = 'block';
+    };
+
+    const commitTake = (actualTime) => {
+      const chosen = getSelectedMeds();
+      if (!chosen.length) return showErr('Selecciona al menos un medicamento.');
+      // Verificar inventario antes de registrar
+      for (const m of chosen) {
+        if (Number(m.stock || 0) + 1e-9 < Number(m.qty || 0)) {
+          return showErr(`Inventario insuficiente de ${m.name}. Tienes ${formatQty(m.stock)} y necesitas ${formatQty(m.qty)} ${m.unit}. Agrega stock en Inventario.`);
+        }
+      }
+      chosen.forEach(m => {
+        m.stock = Math.max(0, Number((Number(m.stock) - Number(m.qty)).toFixed(4)));
+        state.logs.push({
+          id: uid(),
+          medId: m.id,
+          date: selectedDate,
+          scheduledTime,
+          status: 'taken',
+          actualTime,
+          qty: Number(m.qty),
+          createdAt: new Date().toISOString()
+        });
+        delete state.snoozes[`${m.id}|${selectedDate}|${scheduledTime}`];
+      });
+      saveState();
+      closeModal();
+      render();
+    };
+
+    document.getElementById('actScheduled').addEventListener('click', () => commitTake(scheduledTime));
+    document.getElementById('actNow')?.addEventListener('click', () => commitTake(nowHM()));
+    document.getElementById('actOther').addEventListener('click', () => {
+      const t = document.getElementById('otherTimeInput').value;
+      if (!/^\d{2}:\d{2}$/.test(t)) return showErr('Ingresa una hora válida (HH:MM).');
+      commitTake(t);
+    });
+    document.getElementById('actSnooze')?.addEventListener('click', () => {
+      const chosen = getSelectedMeds();
+      if (!chosen.length) return showErr('Selecciona al menos un medicamento.');
+      const dt = new Date(Date.now() + 15 * 60000);
+      const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      chosen.forEach(m => {
+        state.snoozes[`${m.id}|${selectedDate}|${scheduledTime}`] = hm;
+        notifiedKeys.delete(`${m.id}|${selectedDate}|${hm}`);
+      });
+      saveState();
+      closeModal();
+      render();
+    });
+    document.getElementById('actShowSkip').addEventListener('click', () => {
+      document.getElementById('skipBox').style.display = 'block';
+    });
+    document.getElementById('actConfirmSkip').addEventListener('click', () => {
+      const chosen = getSelectedMeds();
+      if (!chosen.length) return showErr('Selecciona al menos un medicamento.');
+      const reason = document.getElementById('skipReason').value;
+      const reasonDetail = document.getElementById('skipDetail').value.trim();
+      chosen.forEach(m => {
+        state.logs.push({
+          id: uid(),
+          medId: m.id,
+          date: selectedDate,
+          scheduledTime,
+          status: 'skipped',
+          actualTime: nowHM(),
+          qty: 0,
+          reason,
+          reasonDetail,
+          createdAt: new Date().toISOString()
+        });
+        delete state.snoozes[`${m.id}|${selectedDate}|${scheduledTime}`];
+      });
+      saveState();
+      closeModal();
+      render();
+    });
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+  }
+
+  function confirmCorrectLog(logId) {
+    const log = state.logs.find(l => l.id === logId);
+    if (!log) return;
+    const med = state.meds.find(m => m.id === log.medId);
+    openConfirmDialog(
+      '↩️ Corregir registro',
+      `¿Borrar el registro de ${med ? med.name : 'este medicamento'}? ${log.status === 'taken' ? `Se devolverán ${formatQty(log.qty)} ${med?.unit || ''} al inventario.` : ''}`,
+      () => {
+        if (log.status === 'taken' && med) {
+          med.stock = Number((Number(med.stock || 0) + Number(log.qty || 0)).toFixed(4));
+        }
+        state.logs = state.logs.filter(l => l.id !== logId);
+        saveState();
+        render();
+      }
+    );
+  }
+
+  // ===================== SECCIÓN 2: MEDICAMENTOS =====================
+  function renderMeds(container) {
+    const today = toYMD(new Date());
+    let listHtml = '';
+    if (state.meds.length === 0) {
+      listHtml = `<div class="card empty-state">
+        <div class="big-icon">💊</div>
+        <div><strong>Aún no tienes medicamentos registrados.</strong></div>
+        <p style="font-size:0.9rem;">Toca <strong>➕ Agregar</strong> o usa <strong>📋 Cargar receta</strong> para empezar.</p>
+      </div>`;
+    } else {
+      state.meds.forEach(med => {
+        const endDate = calcEndDate(med.startDate, med.durationType, med.durationValue);
+        const elapsed = Math.max(0, diffDays(med.startDate, today) + 1);
+        const remaining = endDate ? Math.max(0, diffDays(today, endDate) + 1) : null;
+        const fc = getForecast(med);
+        const fcBadge = fc.level === 'green' ? 'badge-green' : fc.level === 'amber' ? 'badge-amber' : 'badge-gray';
+
+        listHtml += `<div class="card ${med.confirmDose ? 'expired-card' : ''}">
+          <div class="row-nowrap" style="align-items:flex-start;">
+            <div class="med-svg-wrap">${getMedSVG(med, 50)}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:800;font-size:1.1rem;">${esc(med.name)} <span style="font-weight:500;color:var(--text-muted);">${esc(med.concentration || '')}</span></div>
+              <div style="font-size:0.9rem;">Dosis: <strong>${formatQty(med.qty)} ${esc(med.unit)}</strong> · Horarios: ${med.times?.length ? med.times.join(', ') : 'Solo inventario'}</div>
+              <div style="font-size:0.85rem;color:var(--text-muted);margin-top:4px;">
+                Inicio: ${formatDMY(med.startDate)} · Transcurridos: ${elapsed} día(s) · ${endDate ? `Restan: ${remaining} día(s) (hasta ${formatDMY(endDate)})` : 'Uso permanente'}
+              </div>
+              <div style="margin-top:6px;"><span class="badge ${fcBadge}">${esc(fc.text)}</span></div>
+              ${med.confirmDose ? `<div class="badge badge-red" style="margin-top:6px;">⚠️ CONFIRMAR DOSIS: ${esc(med.confirmDoseNote || 'Revisa con tu médico')}</div>` : ''}
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;justify-content:flex-end;">
+            <button type="button" class="btn-outline btn-sm" data-edit-med="${esc(med.id)}">✏️ Editar</button>
+            <button type="button" class="btn-danger btn-sm" data-del-med="${esc(med.id)}">🗑️ Eliminar</button>
+          </div>
+        </div>`;
+      });
+    }
+
+    container.innerHTML = `
+      <div class="row" style="margin-bottom:12px;">
+        <button type="button" class="btn-primary" id="btnAddMed" style="flex:1;">➕ Agregar</button>
+        <button type="button" class="btn-send" id="btnLoadRx" style="flex:1;">📋 Cargar receta</button>
+      </div>
+      ${listHtml}
+    `;
+
+    document.getElementById('btnAddMed').addEventListener('click', () => openMedForm(null));
+    document.getElementById('btnLoadRx').addEventListener('click', openLoadRxDialog);
+    container.querySelectorAll('[data-edit-med]').forEach(b => b.addEventListener('click', () => {
+      const m = state.meds.find(x => x.id === b.dataset.editMed);
+      if (m) openMedForm(m);
+    }));
+    container.querySelectorAll('[data-del-med]').forEach(b => b.addEventListener('click', () => {
+      const m = state.meds.find(x => x.id === b.dataset.delMed);
+      if (!m) return;
+      openConfirmDialog('🗑️ Eliminar medicamento', `¿Seguro que deseas eliminar "${m.name}" y su historial?`, () => {
+        state.meds = state.meds.filter(x => x.id !== m.id);
+        state.logs = state.logs.filter(l => l.medId !== m.id);
+        saveState();
+        render();
+      });
+    }));
+  }
+
+  function openMedForm(existing) {
+    const m = existing ? JSON.parse(JSON.stringify(existing)) : {
+      id: null, name: '', concentration: '', type: 'tableta', shape: 'redonda', color: 'blanco',
+      qty: 1, unit: 'tableta(s)', startDate: toYMD(new Date()), durationType: 'permanente', durationValue: 1,
+      days: [0,1,2,3,4,5,6], times: ['08:00'], presentation: 'caja', stock: 0, expiry: ''
+    };
+
+    const html = `
+      <h2>${existing ? '✏️ Editar medicamento' : '➕ Agregar medicamento'}</h2>
+      <div id="medFormErr" class="modal-error" style="display:none;"></div>
+
+      <div class="preview-box">
+        <div id="svgPreview">${getMedSVG(m, 56)}</div>
+        <div>
+          <strong id="previewTitle">${esc(m.name || 'Vista previa')}</strong>
+          <div style="font-size:0.85rem;color:var(--text-muted);" id="previewDose">${formatQty(m.qty)} ${esc(m.unit)}</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fName">1. Nombre del medicamento *</label>
+        <input type="text" id="fName" value="${esc(m.name)}" placeholder="Ej. Amiodarona">
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="fConc">Concentración</label>
+          <input type="text" id="fConc" value="${esc(m.concentration)}" placeholder="Ej. 200 mg">
+        </div>
+        <div class="field">
+          <label for="fType">Tipo</label>
+          <select id="fType">${MED_TYPES.map(t => `<option value="${t.id}" ${m.type === t.id ? 'selected' : ''}>${t.icon} ${t.label}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field" id="shapeField" style="display:${m.type === 'tableta' ? 'block' : 'none'};">
+        <label for="fShape">Forma de la tableta</label>
+        <select id="fShape">
+          <option value="redonda" ${m.shape === 'redonda' ? 'selected' : ''}>Redonda (con ranura)</option>
+          <option value="ovalada" ${m.shape === 'ovalada' ? 'selected' : ''}>Ovalada</option>
+          <option value="alargada" ${m.shape === 'alargada' ? 'selected' : ''}>Alargada</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>2. Color</label>
+        <div class="color-grid" id="colorGrid">
+          ${COLORS.map(c => `<button type="button" class="color-option ${m.color === c.id ? 'active' : ''}" data-color="${c.id}">
+            <span class="swatch" style="background:${c.bicolor ? 'linear-gradient(90deg,#d62828 50%,#f8fafc 50%)' : c.hex};"></span>
+            <span>${esc(c.name)}</span>
+          </button>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label>3. Cantidad por toma *</label>
+        <div class="chips">
+          ${[[0.25,'¼'],[1/3,'⅓'],[0.5,'½'],[2/3,'⅔'],[0.75,'¾'],[1,'1'],[1.5,'1½'],[2,'2']].map(([v,lbl]) =>
+            `<button type="button" class="chip" data-qpreset="${v}">${lbl}</button>`).join('')}
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <input type="number" step="0.01" min="0" id="fQty" value="${esc(formatDecimalZero(m.qty))}">
+          <select id="fUnit">${UNITS.map(u => `<option value="${u}" ${m.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">⚠️ Consulta antes de partir tabletas o cápsulas. Para inyecciones, nunca se convierte entre mL y UI.</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="fStart">4. Fecha de inicio *</label>
+          <input type="date" id="fStart" value="${esc(m.startDate)}">
+        </div>
+        <div class="field">
+          <label for="fDurType">Duración</label>
+          <select id="fDurType">
+            <option value="permanente" ${m.durationType === 'permanente' ? 'selected' : ''}>Uso permanente</option>
+            <option value="dias" ${m.durationType === 'dias' ? 'selected' : ''}>Días</option>
+            <option value="semanas" ${m.durationType === 'semanas' ? 'selected' : ''}>Semanas</option>
+            <option value="meses" ${m.durationType === 'meses' ? 'selected' : ''}>Meses</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="durValWrap" style="display:${m.durationType === 'permanente' ? 'none' : 'block'};">
+        <label for="fDurVal">Cantidad</label>
+        <input type="number" min="1" step="1" id="fDurVal" value="${esc(m.durationValue || 1)}">
+        <div id="endDateHint" style="font-size:0.85rem;color:var(--primary);font-weight:600;margin-top:4px;"></div>
+      </div>
+
+      <div class="field">
+        <label>Días de la semana</label>
+        <div class="chips" id="daysChips">
+          ${DAYS_SHORT.map((d,i) => `<button type="button" class="chip ${m.days.includes(i) ? 'active' : ''}" data-dow="${i}">${d}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label>5. Horario (formato 08:00; vacío = solo inventario)</label>
+        <div class="chips">
+          <button type="button" class="chip" data-tpreset="08:00">🌅 Mañana 08:00</button>
+          <button type="button" class="chip" data-tpreset="14:00">☀️ Tarde 14:00</button>
+          <button type="button" class="chip" data-tpreset="20:00">🌙 Noche 20:00</button>
+          <button type="button" class="chip" data-tpreset="22:00">🛏️ Al dormir 22:00</button>
+        </div>
+        <div class="row-nowrap" style="margin-top:8px;">
+          <input type="number" min="1" max="24" id="everyXHours" placeholder="Cada X horas (ej. 8)">
+          <button type="button" class="btn-outline btn-sm" id="btnGenHours">Generar</button>
+        </div>
+        <input type="text" id="fTimes" value="${esc((m.times || []).join(', '))}" placeholder="Ej. 08:00, 20:00" style="margin-top:8px;">
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="fPres">6. Presentación</label>
+          <select id="fPres">${PRESENTATIONS.map(p => `<option value="${p}" ${m.presentation === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="fStock">¿Cuánto tienes?</label>
+          <input type="number" step="0.01" min="0" id="fStock" value="${esc(formatDecimalZero(m.stock || 0))}">
+        </div>
+        <div class="field">
+          <label for="fExpiry">Caducidad</label>
+          <input type="date" id="fExpiry" value="${esc(m.expiry || '')}">
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:flex-end;margin-top:12px;">
+        <button type="button" class="btn-outline" id="btnCancelMed">Cancelar</button>
+        <button type="button" class="btn-primary" id="btnSaveMed">💾 Guardar</button>
+      </div>
+    `;
+
+    openModal(html);
+
+    const updatePreview = () => {
+      document.getElementById('svgPreview').innerHTML = getMedSVG(m, 56);
+      document.getElementById('previewTitle').textContent = document.getElementById('fName').value || 'Vista previa';
+      document.getElementById('previewDose').textContent = `${formatQty(document.getElementById('fQty').value)} ${document.getElementById('fUnit').value}`;
+      const start = document.getElementById('fStart').value;
+      const dt = document.getElementById('fDurType').value;
+      const dv = document.getElementById('fDurVal').value;
+      const ed = calcEndDate(start, dt, dv);
+      const hint = document.getElementById('endDateHint');
+      if (hint) hint.textContent = ed ? `Último día estimado: ${formatDMY(ed)}` : '';
+    };
+
+    document.getElementById('fName').addEventListener('input', updatePreview);
+    document.getElementById('fType').addEventListener('change', (e) => {
+      m.type = e.target.value;
+      document.getElementById('shapeField').style.display = m.type === 'tableta' ? 'block' : 'none';
+      updatePreview();
+    });
+    document.getElementById('fShape').addEventListener('change', (e) => { m.shape = e.target.value; updatePreview(); });
+    document.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => {
+      m.color = b.dataset.color;
+      document.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('active', x === b));
+      updatePreview();
+    }));
+    document.querySelectorAll('[data-qpreset]').forEach(b => b.addEventListener('click', () => {
+      const val = Number(b.dataset.qpreset);
+      document.getElementById('fQty').value = formatDecimalZero(Number(val.toFixed(2)));
+      updatePreview();
+    }));
+    document.getElementById('fQty').addEventListener('input', updatePreview);
+    document.getElementById('fUnit').addEventListener('change', updatePreview);
+    document.getElementById('fStart').addEventListener('change', updatePreview);
+    document.getElementById('fDurType').addEventListener('change', (e) => {
+      document.getElementById('durValWrap').style.display = e.target.value === 'permanente' ? 'none' : 'block';
+      updatePreview();
+    });
+    document.getElementById('fDurVal').addEventListener('input', updatePreview);
+
+    document.querySelectorAll('[data-dow]').forEach(b => b.addEventListener('click', () => {
+      const d = Number(b.dataset.dow);
+      if (m.days.includes(d)) m.days = m.days.filter(x => x !== d);
+      else m.days.push(d);
+      b.classList.toggle('active');
+    }));
+
+    document.querySelectorAll('[data-tpreset]').forEach(b => b.addEventListener('click', () => {
+      const inp = document.getElementById('fTimes');
+      const cur = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!cur.includes(b.dataset.tpreset)) cur.push(b.dataset.tpreset);
+      inp.value = cur.sort().join(', ');
+    }));
+
+    document.getElementById('btnGenHours').addEventListener('click', () => {
+      const x = Number(document.getElementById('everyXHours').value);
+      if (!x || x < 1 || x > 24) return;
+      const arr = [];
+      for (let h = 8; h < 32; h += x) {
+        const hh = h % 24;
+        arr.push(`${String(hh).padStart(2, '0')}:00`);
+        if (arr.length >= 24) break;
+      }
+      document.getElementById('fTimes').value = [...new Set(arr)].sort().join(', ');
+    });
+
+    document.getElementById('btnCancelMed').addEventListener('click', closeModal);
+    document.getElementById('btnSaveMed').addEventListener('click', () => {
+      const errBox = document.getElementById('medFormErr');
+      const showErr = (msg) => { errBox.textContent = '⚠️ ' + msg; errBox.style.display = 'block'; };
+
+      const name = document.getElementById('fName').value.trim();
+      const qty = Number(document.getElementById('fQty').value);
+      const startDate = document.getElementById('fStart').value;
+      const timesRaw = document.getElementById('fTimes').value.trim();
+      const times = timesRaw ? timesRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+      if (!name) return showErr('El nombre es obligatorio.');
+      if (!Number.isFinite(qty) || qty <= 0) return showErr('La cantidad por toma debe ser mayor a 0.');
+      if (!startDate) return showErr('La fecha de inicio es obligatoria.');
+      for (const t of times) {
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return showErr(`Hora inválida: "${t}". Usa formato HH:MM (ej. 08:00).`);
+      }
+
+      const record = {
+        id: m.id || uid(),
+        name,
+        concentration: document.getElementById('fConc').value.trim(),
+        type: document.getElementById('fType').value,
+        shape: document.getElementById('fShape').value,
+        color: m.color,
+        qty,
+        unit: document.getElementById('fUnit').value,
+        startDate,
+        durationType: document.getElementById('fDurType').value,
+        durationValue: Number(document.getElementById('fDurVal').value || 1),
+        days: m.days.length ? m.days : [0,1,2,3,4,5,6],
+        times: times.sort(),
+        presentation: document.getElementById('fPres').value,
+        stock: Math.max(0, Number(document.getElementById('fStock').value || 0)),
+        expiry: document.getElementById('fExpiry').value,
+        confirmDose: m.confirmDose || false,
+        confirmDoseNote: m.confirmDoseNote || ''
+      };
+
+      if (existing) {
+        const idx = state.meds.findIndex(x => x.id === existing.id);
+        if (idx >= 0) state.meds[idx] = record;
+      } else {
+        state.meds.push(record);
+      }
+      saveState();
+      closeModal();
+      render();
+    });
+
+    updatePreview();
+  }
+
+  // Cargar receta de ejemplo (sin duplicar, sin nombres de paciente/médico/cédulas)
+  function openLoadRxDialog() {
+    const html = `
+      <h2>📋 Cargar receta de ejemplo</h2>
+      <p style="font-size:0.9rem;color:var(--text-muted);">Se crearán o actualizarán (sin duplicar) los 5 medicamentos de la receta con existencia 0 y color blanco.</p>
+      <div class="field">
+        <label for="rxStart">Fecha de inicio</label>
+        <input type="date" id="rxStart" value="${esc(toYMD(new Date()))}">
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn-outline" id="btnCancelRx">Cancelar</button>
+        <button type="button" class="btn-send" id="btnConfirmRx">📋 Cargar receta</button>
+      </div>
+    `;
+    openModal(html);
+    document.getElementById('btnCancelRx').addEventListener('click', closeModal);
+    document.getElementById('btnConfirmRx').addEventListener('click', () => {
+      const startDate = document.getElementById('rxStart').value || toYMD(new Date());
+      const dowStart = parseYMD(startDate).getDay();
+      const stage2Start = addDays(calcEndDate(startDate, 'meses', 2), 1);
+
+      const rxItems = [
+        {
+          rxKey: 'rx_amiodarona', name: 'Amiodarona', concentration: '200 mg', type: 'tableta', shape: 'redonda',
+          color: 'blanco', qty: 0.5, unit: 'tableta(s)', startDate, durationType: 'meses', durationValue: 2,
+          days: [0,1,2,3,4,5,6], times: ['08:00'], presentation: 'caja', stock: 0, expiry: ''
+        },
+        {
+          rxKey: 'rx_bisoprolol', name: 'Bisoprolol', concentration: '2.5 mg', type: 'tableta', shape: 'redonda',
+          color: 'blanco', qty: 0.5, unit: 'tableta(s)', startDate, durationType: 'permanente', durationValue: 1,
+          days: [0,1,2,3,4,5,6], times: ['14:00'], presentation: 'caja', stock: 0, expiry: ''
+        },
+        {
+          rxKey: 'rx_tirzepatida_1', name: 'Tirzepatida (Etapa 1)', concentration: '10 mg/0.6 mL', type: 'inyeccion', shape: 'redonda',
+          color: 'blanco', qty: 0.3, unit: 'mL', startDate, durationType: 'meses', durationValue: 2,
+          days: [dowStart], times: ['09:00'], presentation: 'pluma', stock: 0, expiry: '',
+          confirmDose: true,
+          confirmDoseNote: 'CONFIRMAR DOSIS: La receta dice "0.5 mg (0.3 mL)", pero 0.3 mL de 10 mg/0.6 mL equivalen a 5 mg.'
+        },
+        {
+          rxKey: 'rx_tirzepatida_2', name: 'Tirzepatida (Etapa 2)', concentration: '10 mg/0.6 mL', type: 'inyeccion', shape: 'redonda',
+          color: 'blanco', qty: 0.6, unit: 'mL', startDate: stage2Start, durationType: 'meses', durationValue: 3,
+          days: [dowStart], times: ['09:00'], presentation: 'pluma', stock: 0, expiry: '',
+          confirmDose: true,
+          confirmDoseNote: 'CONFIRMAR DOSIS: Etapa 2 programada (3 meses) con 0.6 mL = 10 mg. Confirma dosis exacta con tu médico.'
+        },
+        {
+          rxKey: 'rx_rivaroxaban', name: 'Rivaroxabán', concentration: '20 mg', type: 'tableta', shape: 'redonda',
+          color: 'blanco', qty: 1, unit: 'tableta(s)', startDate, durationType: 'meses', durationValue: 2,
+          days: [0,1,2,3,4,5,6], times: ['14:00'], presentation: 'caja', stock: 0, expiry: ''
+        },
+        {
+          rxKey: 'rx_colchicina', name: 'Colchicina', concentration: '1 mg', type: 'tableta', shape: 'redonda',
+          color: 'blanco', qty: 0.5, unit: 'tableta(s)', startDate, durationType: 'semanas', durationValue: 2,
+          days: [0,1,2,3,4,5,6], times: ['08:00', '20:00'], presentation: 'caja', stock: 0, expiry: ''
+        }
+      ];
+
+      rxItems.forEach(item => {
+        const existingIdx = state.meds.findIndex(m => m.rxKey === item.rxKey || (m.name === item.name && m.concentration === item.concentration));
+        if (existingIdx >= 0) {
+          state.meds[existingIdx] = Object.assign({}, state.meds[existingIdx], item);
+        } else {
+          state.meds.push(Object.assign({ id: uid() }, item));
+        }
+      });
+
+      saveState();
+      closeModal();
+      render();
+      showInfoDialog('Receta cargada', 'Se cargaron los medicamentos de ejemplo. Revisa especialmente la alerta de ⚠️ CONFIRMAR DOSIS en Tirzepatida.');
+    });
+  }
+
+  // ===================== SECCIÓN 3: INVENTARIO =====================
+  function renderInventario(container) {
+    const today = toYMD(new Date());
+    if (state.meds.length === 0) {
+      container.innerHTML = `<div class="card empty-state"><div class="big-icon">📦</div><div><strong>No hay inventario aún.</strong></div></div>`;
+      return;
+    }
+
+    let html = '';
+    state.meds.forEach(med => {
+      const fc = getForecast(med);
+      const lowStock = fc.dosesLeft !== null && fc.dosesLeft <= 2;
+      let expStatus = '';
+      let isExpired = false;
+      let expSoon = false;
+      if (med.expiry) {
+        const daysToExp = diffDays(today, med.expiry);
+        if (daysToExp < 0) { isExpired = true; expStatus = `<span class="badge badge-red">CADUCADO (${formatDMY(med.expiry)})</span>`; }
+        else if (daysToExp <= 30) { expSoon = true; expStatus = `<span class="badge badge-amber">Caduca en ${daysToExp} día(s) (${formatDMY(med.expiry)})</span>`; }
+        else { expStatus = `<span class="badge badge-green">Caducidad: ${formatDMY(med.expiry)}</span>`; }
+      }
+
+      const cardCls = isExpired ? 'expired-card' : (lowStock || expSoon) ? 'alert-card' : '';
+
+      html += `<div class="card ${cardCls}">
+        <div class="row-nowrap">
+          <div class="med-svg-wrap">${getMedSVG(med, 44)}</div>
+          <div style="flex:1;">
+            <div style="font-weight:800;">${esc(med.name)}</div>
+            <div style="font-size:0.88rem;color:var(--text-muted);">Presentación: ${esc(med.presentation || 'caja')}</div>
+            <div style="font-size:1.1rem;font-weight:800;margin-top:2px;">Existencia: ${formatQty(med.stock)} ${esc(med.unit)}</div>
+          </div>
+        </div>
+        <div class="stack" style="margin-top:8px;">
+          <div><span class="badge ${fc.level === 'green' ? 'badge-green' : fc.level === 'amber' ? 'badge-amber' : 'badge-gray'}">${esc(fc.text)}</span></div>
+          ${lowStock ? `<div><span class="badge badge-amber">⚠️ Quedan ${fc.dosesLeft} toma(s) o menos</span></div>` : ''}
+          ${expStatus ? `<div>${expStatus}</div>` : ''}
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="btn-outline" style="flex:1;" data-stock-sub="${esc(med.id)}">➖ Disminuir</button>
+          <button type="button" class="btn-primary" style="flex:1;" data-stock-add="${esc(med.id)}">➕ Agregar</button>
+        </div>
+      </div>`;
+    });
+
+    container.innerHTML = html;
+    container.querySelectorAll('[data-stock-add]').forEach(b => b.addEventListener('click', () => openStockAdjustDialog(b.dataset.stockAdd, 1)));
+    container.querySelectorAll('[data-stock-sub]').forEach(b => b.addEventListener('click', () => openStockAdjustDialog(b.dataset.stockSub, -1)));
+  }
+
+  function openStockAdjustDialog(medId, dir) {
+    const med = state.meds.find(m => m.id === medId);
+    if (!med) return;
+    openModal(`
+      <h2>${dir > 0 ? '➕ Agregar' : '➖ Disminuir'} inventario</h2>
+      <div id="stkErr" class="modal-error" style="display:none;"></div>
+      <p><strong>${esc(med.name)}</strong> — Actual: ${formatQty(med.stock)} ${esc(med.unit)}</p>
+      <div class="field">
+        <label for="stkAmt">Cantidad (${esc(med.unit)})</label>
+        <input type="number" step="0.01" min="0.01" id="stkAmt" value="1">
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn-outline" id="btnCancelStk">Cancelar</button>
+        <button type="button" class="${dir > 0 ? 'btn-primary' : 'btn-skip'}" id="btnOkStk">Confirmar</button>
+      </div>
+    `);
+    document.getElementById('btnCancelStk').addEventListener('click', closeModal);
+    document.getElementById('btnOkStk').addEventListener('click', () => {
+      const amt = Number(document.getElementById('stkAmt').value);
+      if (!Number.isFinite(amt) || amt <= 0) {
+        const e = document.getElementById('stkErr'); e.textContent = 'Ingresa una cantidad mayor a 0.'; e.style.display = 'block'; return;
+      }
+      const next = Number((Number(med.stock || 0) + dir * amt).toFixed(4));
+      med.stock = Math.max(0, next);
+      saveState();
+      closeModal();
+      render();
+    });
+  }
+
+  // ===================== SECCIÓN 4: MEDICIONES =====================
+  function renderMedir(container) {
+    const cardsHtml = Object.values(MEASURE_TYPES).map(mt => `
+      <div class="card">
+        <div class="row">
+          <div class="row-nowrap">
+            <span style="font-size:1.8rem;">${mt.icon}</span>
+            <div>
+              <strong>${esc(mt.label)}</strong>
+              <div style="font-size:0.85rem;color:var(--text-muted);">${mt.units.join(' / ')}</div>
+            </div>
+          </div>
+          <button type="button" class="btn-primary btn-sm" data-open-meas="${mt.id}">➕ Medir</button>
+        </div>
+      </div>
+    `).join('');
+
+    let schedHtml = '';
+    if (state.measureSchedules.length === 0) {
+      schedHtml = `<p style="color:var(--text-muted);font-size:0.9rem;">No hay horarios diarios de medición programados.</p>`;
+    } else {
+      schedHtml = state.measureSchedules.map(s => `
+        <div class="row" style="padding:6px 0;border-bottom:1px solid var(--border);">
+          <span>${MEASURE_TYPES[s.type].icon} <strong>${esc(MEASURE_TYPES[s.type].label)}</strong> · ${esc(s.time)} (${esc(s.unit)})</span>
+          <button type="button" class="btn-danger btn-sm" data-del-sched="${esc(s.id)}">🗑️</button>
+        </div>
+      `).join('');
+    }
+
+    container.innerHTML = `
+      <div class="disclaimer">Nota: Esta app no diagnostica ni interpreta valores como normales o anormales. Consulta tus rangos objetivo con tu médico.</div>
+      ${cardsHtml}
+      <div class="card">
+        <h3 style="margin-top:0;">⏰ Horarios diarios de medición</h3>
+        ${schedHtml}
+        <button type="button" class="btn-outline" id="btnAddSched" style="width:100%;margin-top:10px;">➕ Programar horario</button>
+      </div>
+    `;
+
+    container.querySelectorAll('[data-open-meas]').forEach(b => b.addEventListener('click', () => openMeasureDialog(b.dataset.openMeas)));
+    document.getElementById('btnAddSched').addEventListener('click', openAddScheduleDialog);
+    container.querySelectorAll('[data-del-sched]').forEach(b => b.addEventListener('click', () => {
+      state.measureSchedules = state.measureSchedules.filter(s => s.id !== b.dataset.delSched);
+      saveState();
+      render();
+    }));
+  }
+
+  function openMeasureDialog(typeId, defaultUnit, scheduleId) {
+    const mt = MEASURE_TYPES[typeId];
+    const unit = defaultUnit || mt.defaultUnit;
+    const html = `
+      <h2>${mt.icon} Registrar ${esc(mt.label)}</h2>
+      <div id="measErr" class="modal-error" style="display:none;"></div>
+      <div class="grid-2">
+        <div class="field"><label for="mDate">Fecha</label><input type="date" id="mDate" value="${esc(selectedDate)}"></div>
+        <div class="field"><label for="mTime">Hora</label><input type="time" id="mTime" value="${esc(nowHM())}"></div>
+      </div>
+      ${mt.units.length > 1 ? `<div class="field"><label for="mUnit">Unidad</label><select id="mUnit">${mt.units.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${u}</option>`).join('')}</select></div>` : `<input type="hidden" id="mUnit" value="${esc(unit)}">`}
+      ${typeId === 'presion' ? `
+        <div class="grid-2">
+          <div class="field"><label for="mSys">Sistólica (mmHg)</label><input type="number" id="mSys" placeholder="Ej. 120"></div>
+          <div class="field"><label for="mDia">Diastólica (mmHg)</label><input type="number" id="mDia" placeholder="Ej. 80"></div>
+        </div>
+      ` : `
+        <div class="field"><label for="mVal">Valor (${esc(unit)})</label><input type="number" step="0.1" id="mVal" ${typeId === 'oxigenacion' ? 'max="100"' : ''} placeholder="Ingresa el valor"></div>
+      `}
+      ${typeId === 'glucosa' ? `
+        <div class="field"><label for="mCtx">Contexto</label>
+          <select id="mCtx">
+            <option value="En ayunas">En ayunas</option>
+            <option value="Antes de comer">Antes de comer</option>
+            <option value="Después de comer">Después de comer</option>
+          </select>
+        </div>
+      ` : ''}
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn-outline" id="btnCancelMeas">Cancelar</button>
+        <button type="button" class="btn-primary" id="btnSaveMeas">💾 Guardar</button>
+      </div>
+    `;
+    openModal(html);
+    document.getElementById('btnCancelMeas').addEventListener('click', closeModal);
+    document.getElementById('btnSaveMeas').addEventListener('click', () => {
+      const err = document.getElementById('measErr');
+      const showErr = (msg) => { err.textContent = '⚠️ ' + msg; err.style.display = 'block'; };
+      const date = document.getElementById('mDate').value;
+      const time = document.getElementById('mTime').value;
+      const chosenUnit = document.getElementById('mUnit').value;
+
+      if (!date || !time) return showErr('Fecha y hora son obligatorias.');
+
+      const rec = { id: uid(), type: typeId, unit: chosenUnit, date, time, scheduleId: scheduleId || null };
+      if (typeId === 'presion') {
+        const sys = Number(document.getElementById('mSys').value);
+        const dia = Number(document.getElementById('mDia').value);
+        if (!sys || sys <= 0 || !dia || dia <= 0) return showErr('Sistólica y diastólica deben ser mayores a 0.');
+        rec.systolic = sys;
+        rec.diastolic = dia;
+      } else {
+        const val = Number(document.getElementById('mVal').value);
+        if (!val || val <= 0) return showErr('El valor debe ser mayor a 0.');
+        if (typeId === 'oxigenacion' && val > 100) return showErr('La oxigenación (% SpO₂) no puede ser mayor a 100.');
+        rec.value = val;
+        if (typeId === 'glucosa') rec.context = document.getElementById('mCtx').value;
+      }
+
+      state.measurements.push(rec);
+      saveState();
+      closeModal();
+      render();
+    });
+  }
+
+  function openAddScheduleDialog() {
+    openModal(`
+      <h2>⏰ Programar medición diaria</h2>
+      <div class="field">
+        <label for="sType">Tipo</label>
+        <select id="sType">${Object.values(MEASURE_TYPES).map(t => `<option value="${t.id}">${t.icon} ${t.label}</option>`).join('')}</select>
+      </div>
+      <div class="field">
+        <label for="sTime">Hora</label>
+        <input type="time" id="sTime" value="08:00">
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn-outline" id="btnCancelS">Cancelar</button>
+        <button type="button" class="btn-primary" id="btnSaveS">➕ Guardar</button>
+      </div>
+    `);
+    document.getElementById('btnCancelS').addEventListener('click', closeModal);
+    document.getElementById('btnSaveS').addEventListener('click', () => {
+      const type = document.getElementById('sType').value;
+      const time = document.getElementById('sTime').value;
+      if (!time) return;
+      state.measureSchedules.push({ id: uid(), type, unit: MEASURE_TYPES[type].defaultUnit, time });
+      saveState();
+      closeModal();
+      render();
+    });
+  }
+
+  // ===================== SECCIÓN 5: REPORTES =====================
+  function renderReportes(container) {
+    const today = toYMD(new Date());
+    const firstDate = state.measurements.length
+      ? state.measurements.map(m => m.date).sort()[0]
+      : today;
+
+    container.innerHTML = `
+      <div class="card no-print">
+        <div class="field">
+          <label for="repMode">Rango de fechas</label>
+          <select id="repMode">
+            <option value="all">Historial completo desde el primer registro (${formatDMY(firstDate)})</option>
+            <option value="range">Rango personalizado</option>
+          </select>
+        </div>
+        <div id="repRangeWrap" class="grid-2" style="display:none;">
+          <div class="field"><label for="repFrom">Desde</label><input type="date" id="repFrom" value="${esc(firstDate)}"></div>
+          <div class="field"><label for="repTo">Hasta</label><input type="date" id="repTo" value="${esc(today)}"></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn-send" id="btnSendSummary" style="flex:1;">📤 Enviar resumen</button>
+          <button type="button" class="btn-outline" id="btnPrintRep" style="flex:1;">🖨️ Imprimir / PDF</button>
+        </div>
+      </div>
+      <div id="repContent"></div>
+    `;
+
+    const drawReports = () => {
+      const mode = document.getElementById('repMode').value;
+      const from = mode === 'range' ? document.getElementById('repFrom').value : '0000-01-01';
+      const to = mode === 'range' ? document.getElementById('repTo').value : '9999-12-31';
+
+      const filtered = state.measurements
+        .filter(m => m.date >= from && m.date <= to)
+        .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+      const out = document.getElementById('repContent');
+      if (filtered.length === 0) {
+        out.innerHTML = `<div class="card empty-state"><div class="big-icon">📊</div><div><strong>No hay mediciones en este rango.</strong></div></div>`;
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(m => {
+        const key = `${m.type}|${m.unit}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(m);
+      });
+
+      let html = '';
+      Object.entries(groups).forEach(([key, items]) => {
+        const [type, unit] = key.split('|');
+        const mt = MEASURE_TYPES[type];
+        const chartSvg = buildLineChartSVG(type, items);
+
+        const rowsHtml = items.map(r => `<tr>
+          <td>${formatDMY(r.date)} ${esc(r.time)}</td>
+          <td>${type === 'presion' ? `${r.systolic}/${r.diastolic}` : r.value} ${esc(unit)}</td>
+          <td>${esc(r.context || '—')}</td>
+        </tr>`).join('');
+
+        let statsText = '';
+        if (type === 'presion') {
+          const sys = items.map(x => x.systolic);
+          const dia = items.map(x => x.diastolic);
+          statsText = `Sistólica mín ${Math.min(...sys)} / máx ${Math.max(...sys)} · Diastólica mín ${Math.min(...dia)} / máx ${Math.max(...dia)} ${unit}`;
+        } else {
+          const vals = items.map(x => x.value);
+          statsText = `Mínimo: ${Math.min(...vals)} ${unit} · Máximo: ${Math.max(...vals)} ${unit}`;
+        }
+
+        html += `<div class="card">
+          <h3 style="margin:0 0 6px;">${mt.icon} ${esc(mt.label)} (${esc(unit)})</h3>
+          <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">${esc(statsText)} · Del ${formatDMY(items[0].date)} al ${formatDMY(items[items.length - 1].date)}</div>
+          ${chartSvg}
+          <div class="table-wrap" style="margin-top:10px;">
+            <table><thead><tr><th>Fecha y hora</th><th>Valor</th><th>Contexto</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+          </div>
+        </div>`;
+      });
+
+      out.innerHTML = html;
+    };
+
+    document.getElementById('repMode').addEventListener('change', (e) => {
+      document.getElementById('repRangeWrap').style.display = e.target.value === 'range' ? 'grid' : 'none';
+      drawReports();
+    });
+    document.getElementById('repFrom').addEventListener('change', drawReports);
+    document.getElementById('repTo').addEventListener('change', drawReports);
+    document.getElementById('btnPrintRep').addEventListener('click', () => window.print());
+    document.getElementById('btnSendSummary').addEventListener('click', () => {
+      const lines = ['Resumen de mediciones — MiDosis', ''];
+      state.measurements.forEach(m => {
+        const mt = MEASURE_TYPES[m.type];
+        const v = m.type === 'presion' ? `${m.systolic}/${m.diastolic}` : m.value;
+        lines.push(`${formatDMY(m.date)} ${m.time} | ${mt.label}: ${v} ${m.unit}${m.context ? ' (' + m.context + ')' : ''}`);
+      });
+      const text = lines.join('\n');
+      openModal(`
+        <h2>📤 Enviar resumen</h2>
+        <p style="font-size:0.88rem;color:var(--text-muted);">Copia y pega este texto en WhatsApp o correo electrónico.</p>
+        <textarea id="summaryTxt" rows="8" readonly>${esc(text)}</textarea>
+        <div class="row" style="justify-content:flex-end;margin-top:10px;">
+          <button type="button" class="btn-outline" id="btnCloseSum">Cerrar</button>
+          <button type="button" class="btn-send" id="btnCopySum">📋 Copiar texto</button>
+        </div>
+      `);
+      document.getElementById('btnCloseSum').addEventListener('click', closeModal);
+      document.getElementById('btnCopySum').addEventListener('click', () => {
+        const ta = document.getElementById('summaryTxt');
+        ta.select();
+        navigator.clipboard?.writeText(ta.value).catch(() => {});
+        document.getElementById('btnCopySum').textContent = '✅ Copiado';
+      });
+    });
+
+    drawReports();
+  }
+
+  function buildLineChartSVG(type, items) {
+    const W = 520, H = 170, pad = 28;
+    const allVals = type === 'presion'
+      ? items.flatMap(i => [i.systolic, i.diastolic])
+      : items.map(i => i.value);
+    let min = Math.min(...allVals);
+    let max = Math.max(...allVals);
+    if (min === max) { min -= 5; max += 5; }
+
+    const xOf = (idx) => items.length === 1 ? W / 2 : pad + (idx / (items.length - 1)) * (W - pad * 2);
+    const yOf = (val) => H - pad - ((val - min) / (max - min)) * (H - pad * 2);
+
+    const makePath = (arr, color) => {
+      const pts = arr.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const circles = arr.map((v, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="4" fill="${color}"/>`).join('');
+      return `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts}"/>${circles}`;
+    };
+
+    const lines = type === 'presion'
+      ? makePath(items.map(i => i.systolic), '#d62828') + makePath(items.map(i => i.diastolic), '#1d4ed8')
+      : makePath(items.map(i => i.value), '#0b7a75');
+
+    return `<svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de ${esc(type)}">
+      <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${H - pad}" stroke="var(--border)" stroke-width="1"/>
+      <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="var(--border)" stroke-width="1"/>
+      <text x="6" y="${pad + 4}" font-size="11" fill="var(--text-muted)">${max}</text>
+      <text x="6" y="${H - pad}" font-size="11" fill="var(--text-muted)">${min}</text>
+      ${lines}
+    </svg>`;
+  }
+
+  // ===================== DIÁLOGOS PROPIOS =====================
+  function openModal(innerHtml) {
+    const root = document.getElementById('modalRoot');
+    root.innerHTML = `<div class="modal-backdrop" id="activeBackdrop"><div class="modal">${innerHtml}</div></div>`;
+    document.getElementById('activeBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'activeBackdrop') closeModal();
+    });
+  }
+
+  function closeModal() {
+    document.getElementById('modalRoot').innerHTML = '';
+  }
+
+  function openConfirmDialog(title, message, onYes) {
+    openModal(`
+      <h2>${esc(title)}</h2>
+      <p>${esc(message)}</p>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn-outline" id="cNo">Cancelar</button>
+        <button type="button" class="btn-danger" id="cYes">Confirmar</button>
+      </div>
+    `);
+    document.getElementById('cNo').addEventListener('click', closeModal);
+    document.getElementById('cYes').addEventListener('click', () => { closeModal(); onYes(); });
+  }
+
+  function showInfoDialog(title, message) {
+    openModal(`
+      <h2>${esc(title)}</h2>
+      <p>${esc(message)}</p>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" class="btn-primary" id="iOk">Entendido</button>
+      </div>
+    `);
+    document.getElementById('iOk').addEventListener('click', closeModal);
+  }
+
+  // ===================== AVISOS (cada 5 segundos) =====================
+  function checkReminders() {
+    const today = toYMD(new Date());
+    const hm = nowHM();
+
+    for (const med of state.meds) {
+      if (!isMedScheduledOn(med, today)) continue;
+      for (const time of med.times) {
+        if (getLog(med.id, today, time)) continue;
+        const snoozeKey = `${med.id}|${today}|${time}`;
+        const targetTime = state.snoozes[snoozeKey] || time;
+        const nKey = `${med.id}|${today}|${targetTime}`;
+        if (targetTime === hm && !notifiedKeys.has(nKey)) {
+          notifiedKeys.add(nKey);
+          const msg = `🔔 Pendiente: ${med.name} (${formatQty(med.qty)} ${med.unit}) - ${targetTime}`;
+          const b = document.getElementById('notifBanner');
+          b.innerHTML = `<span>${esc(msg)}</span><button type="button" class="btn-outline btn-sm" id="closeNotifB">✖</button>`;
+          b.style.display = 'flex';
+          document.getElementById('closeNotifB').addEventListener('click', () => b.style.display = 'none');
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try { new Notification('MiDosis', { body: msg }); } catch (_) {}
+          }
+        }
+      }
+    }
+  }
+
+  setInterval(checkReminders, 5000);
+  render();
+})();
+</script>
+</body>
+</html>

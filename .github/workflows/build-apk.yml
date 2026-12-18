@@ -20,11 +20,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install dependencies and sync Capacitor
         run: |
+          rm -rf node_modules
           npm install
+          chmod +x node_modules/.bin/*
           npx cap sync android
 
       - name: Build Debug APK

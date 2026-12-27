@@ -1,4 +1,4 @@
-﻿name: Build Android APK
+name: Build Android APK
 
 on:
   push:
@@ -28,6 +28,14 @@ jobs:
           npm install
           chmod +x node_modules/.bin/*
           npx cap sync android
+
+      - name: Ensure Kotlin plugin in Capacitor modules
+        run: |
+          for f in node_modules/@capacitor/filesystem/android/build.gradle node_modules/@capacitor/local-notifications/android/build.gradle; do
+            if [ -f "$f" ] && ! grep -q "kotlin-android" "$f"; then
+              sed -i "s/apply plugin: 'com.android.library'/apply plugin: 'com.android.library'\napply plugin: 'kotlin-android'/" "$f"
+            fi
+          done
 
       - name: Build Debug APK
         run: |

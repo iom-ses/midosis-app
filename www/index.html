@@ -373,7 +373,9 @@
 </nav>
 
 <div id="modalRoot"></div>
-
+<script src="libs/jspdf.umd.min.js"></script>
+<script src="libs/jspdf.plugin.autotable.min.js"></script>
+<script src="exportPdf.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1332,10 +1334,18 @@
     if (state.appointments.length) {
       html += `<div class="card"><h3 style="margin:0 0 6px;">🗓️ Citas médicas</h3><table><tr><th>Fecha</th><th>Cita</th><th>Lugar</th></tr>${state.appointments.map(a=>`<tr><td>${formatDMY(a.date)} ${esc(a.time)}</td><td>${esc(a.title)}</td><td>${esc(a.place||'—')}</td></tr>`).join('')}</table></div>`;
     }
-    out.innerHTML = html || `<div class="card empty-state"><div class="big-icon">📊</div><div>Aún no hay registros para reportar.</div></div>`;
+    out.innerHTML = html || `<div class="card empty-state"><div class="big-icon">📊</div><div>Aún no hay registros para reportar.</div></div>`;    
 
-    document.getElementById('btnPrintRep').addEventListener('click', () => window.print());
-    document.getElementById('btnSendSummary').addEventListener('click', () => {
+document.getElementById('btnPrintRep').addEventListener('click', async () => {
+      try {
+        await window.exportarReportePDF(state, 'Resumen de tratamiento');
+      } catch (err) {
+        console.error('Error al generar PDF:', err);
+        alert('No se pudo generar el PDF.');
+      }
+    });
+
+  document.getElementById('btnSendSummary').addEventListener('click', () => {
       const lines = ['Resumen MiDosis', ''];
       state.bodyComp.forEach(b => lines.push(`${formatDMY(b.date)} | Peso: ${b.weight} kg${b.bodyFat!=null?' · Grasa: '+b.bodyFat+'%':''}${b.muscle!=null?' · Músculo: '+b.muscle+'%':''}${b.visceral!=null?' · Visceral: '+b.visceral:''}`));
       state.measurements.forEach(m => lines.push(`${formatDMY(m.date)} ${m.time} | ${MEASURE_TYPES[m.type].label}: ${m.type==='presion'?m.systolic+'/'+m.diastolic:m.value} ${m.unit}`));
